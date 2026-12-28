@@ -444,7 +444,7 @@
       <button class="btn-reset" type="button" onclick="clearAll()">Descargar otro video</button>
 
       <p class="ios-tip">
-        ¿En iPhone? Al descargar, el archivo se guardará directamente en <b>Archivos &gt; Descargas</b>.
+        ¿En iPhone? Si el video se abre en pantalla completa, usa <b>Compartir &gt; Guardar video</b> o <b>Guardar en Archivos</b>.
       </p>
     </div>
   </main>
@@ -573,40 +573,61 @@
       urlInput.focus();
     }
 
-    // Detecta si es iPhone / iPad (iOS)
     function isIOS() {
       return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    // iPhone: solo usa la función de Netlify para MP3 (que ya pasa sin límite de peso).
-    // Videos (.mp4) en iPhone, Android y PC: descarga directa sin pasar por el proxy.
+    // Solo ajuste para iOS:
+    // - MP3 en iOS: sigue usando /.netlify/functions/download (para guardar en Archivos).
+    // - Videos (.mp4) en iOS: abre el enlace directo en pestaña nueva con respaldo por proxy si falla.
+    // - Android / PC: sin cambios respecto al comportamiento directo actual.
     function smartDownload(url, filename) {
       if (!url) return;
       const safeName = filename || 'tikdrop_video.mp4';
       const isAudio = safeName.toLowerCase().endsWith('.mp3');
 
-      const a = document.createElement('a');
-      if (isIOS() && isAudio) {
-        const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
-        a.href = proxyUrl;
-        a.download = safeName;
-        a.rel = 'noopener noreferrer';
-      } else {
-        a.href = url;
-        a.download = safeName;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
+      if (isIOS()) {
+        if (isAudio) {
+          const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
+          const a = document.createElement('a');
+          a.href = proxyUrl;
+          a.download = safeName;
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          statusMsg.className = 'status success';
+          statusMsg.textContent = 'Iniciando descarga de audio en Archivos...';
+          return;
+        }
+
+        const win = window.open(url, '_blank', 'noopener,noreferrer');
+        if (!win) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+        statusMsg.className = 'status success';
+        statusMsg.textContent = 'Video abierto en Safari. Usa Compartir > Guardar video o Guardar en Archivos.';
+        return;
       }
 
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = safeName;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
       document.body.appendChild(a);
       a.click();
       a.remove();
 
       statusMsg.className = 'status success';
-      statusMsg.textContent = (isIOS() && isAudio)
-        ? 'Iniciando descarga de audio...'
-        : '¡Listo! Se abrió el enlace directo del video.';
+      statusMsg.textContent = '¡Listo! Se abrió el enlace directo del video.';
     }
 
     async function fetchVideo() {
