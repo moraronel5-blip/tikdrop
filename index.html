@@ -444,7 +444,7 @@
       <button class="btn-reset" type="button" onclick="clearAll()">Descargar otro video</button>
 
       <p class="ios-tip">
-        ¿En iPhone? Si el video se abre en pantalla completa, usa <b>Compartir &gt; Guardar video</b> o <b>Guardar en Archivos</b>.
+        ¿En iPhone? En la app (PWA) intentamos descargar primero a <b>Archivos</b>; si el video es pesado, usa el visor para <b>Compartir &gt; Guardar video</b>.
       </p>
     </div>
   </main>
@@ -578,18 +578,24 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    // Solo ajuste para iOS:
-    // - MP3 en iOS: sigue usando /.netlify/functions/download (para guardar en Archivos).
-    // - Videos (.mp4) en iOS: abre el enlace directo en pestaña nueva con respaldo por proxy si falla.
-    // - Android / PC: sin cambios respecto al comportamiento directo actual.
-    function smartDownload(url, filename) {
+    function isStandalonePWA() {
+      return window.navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    }
+
+    // Ajuste exclusivo para iOS (sin modificar Android ni PC):
+    // - MP3 en iOS: sigue usando /.netlify/functions/download.
+    // - Videos (.mp4) en PWA iOS: intenta primero forzar descarga vía proxy (si cabe en el límite de Netlify)
+    //   y si el archivo excede el límite o falla, cae automáticamente al enlace directo.
+    async function smartDownload(url, filename) {
       if (!url) return;
       const safeName = filename || 'tikdrop_video.mp4';
       const isAudio = safeName.toLowerCase().endsWith('.mp3');
 
       if (isIOS()) {
+        const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
+
         if (isAudio) {
-          const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
           const a = document.createElement('a');
           a.href = proxyUrl;
           a.download = safeName;
@@ -600,6 +606,30 @@
           statusMsg.className = 'status success';
           statusMsg.textContent = 'Iniciando descarga de audio en Archivos...';
           return;
+        }
+
+        if (isStandalonePWA()) {
+          statusMsg.className = 'status';
+          statusMsg.textContent = 'Intentando descarga directa a Archivos...';
+          try {
+            const headRes = await fetch(proxyUrl, { method: 'HEAD' });
+            const contentLength = Number(headRes.headers.get('content-length') || 0);
+            const maxProxyBytes = 5 * 1024 * 1024; // ~5 MB de margen bajo el límite de Netlify
+
+            if (headRes.ok && contentLength > 0 && contentLength <= maxProxyBytes) {
+              const a = document.createElement('a');
+              a.href = proxyUrl;
+              a.download = safeName;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              statusMsg.className = 'status success';
+              statusMsg.textContent = 'Descarga enviada a Archivos.';
+              return;
+            }
+          } catch (_) {
+            // Si HEAD no es soportado o falla, caer al enlace directo
+          }
         }
 
         const win = window.open(url, '_blank', 'noopener,noreferrer');
@@ -613,10 +643,11 @@
           a.remove();
         }
         statusMsg.className = 'status success';
-        statusMsg.textContent = 'Video abierto en Safari. Usa Compartir > Guardar video o Guardar en Archivos.';
+        statusMsg.textContent = 'Video abierto en el visor. Usa Compartir > Guardar video o Guardar en Archivos.';
         return;
       }
 
+      // Android / PC: intacto
       const a = document.createElement('a');
       a.href = url;
       a.download = safeName;
