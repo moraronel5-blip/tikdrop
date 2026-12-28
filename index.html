@@ -573,7 +573,7 @@
       urlInput.focus();
     }
 
-    // Descarga forzada mediante Netlify Function (obliga a iOS y Android a guardar el archivo)
+    // Descarga forzada mediante Netlify Function (iPhone, Android y PC)
     function smartDownload(url, filename, buttonEl) {
       if (!url) return;
       const safeName = filename || 'tikdrop_video.mp4';
@@ -582,7 +582,13 @@
       statusMsg.className = 'status success';
       statusMsg.textContent = 'Iniciando descarga directa...';
 
-      window.location.href = proxyUrl;
+      const a = document.createElement('a');
+      a.href = proxyUrl;
+      a.download = safeName;
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
 
     async function fetchVideo() {
