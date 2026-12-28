@@ -444,7 +444,7 @@
       <button class="btn-reset" type="button" onclick="clearAll()">Descargar otro video</button>
 
       <p class="ios-tip">
-        ¿En iPhone? Si el video se abre en el visor, usa <b>Compartir &gt; Guardar video</b> o <b>Guardar en Archivos</b>.
+        ¿En iPhone? Los clips ligeros intentan abrir el menú de descarga a <b>Archivos</b>; si el video es pesado, usa el visor para <b>Compartir &gt; Guardar video</b>.
       </p>
     </div>
   </main>
@@ -578,18 +578,19 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    // Sin llamada HEAD a download.js para videos en iOS:
-    // - MP3 en iOS: sigue usando /.netlify/functions/download.
-    // - Videos (.mp4) en iOS: abre el enlace directo en pestaña nueva (con respaldo).
-    // - Android / PC: intacto.
-    function smartDownload(url, filename) {
+    // Solo ajuste para iOS (sin modificar Android ni PC):
+    // - MP3 en iOS: descarga vía /.netlify/functions/download.
+    // - Videos (.mp4) en iOS: intenta pasar por /.netlify/functions/download para que iOS muestre
+    //   el menú de descarga; si el archivo es muy grande (413) o falla, cae al enlace directo.
+    async function smartDownload(url, filename) {
       if (!url) return;
       const safeName = filename || 'tikdrop_video.mp4';
       const isAudio = safeName.toLowerCase().endsWith('.mp3');
 
       if (isIOS()) {
+        const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
+
         if (isAudio) {
-          const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
           const a = document.createElement('a');
           a.href = proxyUrl;
           a.download = safeName;
@@ -598,8 +599,28 @@
           a.click();
           a.remove();
           statusMsg.className = 'status success';
-          statusMsg.textContent = 'Iniciando descarga de audio en Archivos...';
+          statusMsg.textContent = 'Iniciando descarga de audio...';
           return;
+        }
+
+        statusMsg.className = 'status';
+        statusMsg.textContent = 'Preparando descarga para iPhone...';
+        try {
+          const checkRes = await fetch(proxyUrl, { method: 'HEAD' });
+          if (checkRes.ok) {
+            const a = document.createElement('a');
+            a.href = proxyUrl;
+            a.download = safeName;
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            statusMsg.className = 'status success';
+            statusMsg.textContent = 'Descarga enviada a iPhone.';
+            return;
+          }
+        } catch (_) {
+          // Si falla o excede el límite, caer al enlace directo
         }
 
         const win = window.open(url, '_blank', 'noopener,noreferrer');
