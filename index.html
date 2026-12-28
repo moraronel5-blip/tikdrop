@@ -579,14 +579,15 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    // iPhone: mantiene exactamente el método por Netlify Function que ya funciona bien.
-    // Android / PC: usa enlace directo nativo para evitar el error "Descarga detenida".
+    // iPhone: solo usa la función de Netlify para MP3 (que ya pasa sin límite de peso).
+    // Videos (.mp4) en iPhone, Android y PC: descarga directa sin pasar por el proxy.
     function smartDownload(url, filename) {
       if (!url) return;
       const safeName = filename || 'tikdrop_video.mp4';
+      const isAudio = safeName.toLowerCase().endsWith('.mp3');
 
       const a = document.createElement('a');
-      if (isIOS()) {
+      if (isIOS() && isAudio) {
         const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
         a.href = proxyUrl;
         a.download = safeName;
@@ -603,7 +604,9 @@
       a.remove();
 
       statusMsg.className = 'status success';
-      statusMsg.textContent = isIOS() ? 'Iniciando descarga directa...' : '¡Listo! Toca los 3 puntos (⋮) > Descargar si se abre el video.';
+      statusMsg.textContent = (isIOS() && isAudio)
+        ? 'Iniciando descarga de audio...'
+        : '¡Listo! Se abrió el enlace directo del video.';
     }
 
     async function fetchVideo() {
