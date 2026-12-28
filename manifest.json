@@ -1,0 +1,17 @@
+{
+  "name": "TikDrop — by rxnel.cc",
+  "short_name": "TikDrop",
+  "description": "Descarga videos de TikTok sin marca de agua en máxima calidad.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%23000000'/%3E%3Cpath d='M92 348 C144 164, 236 164, 276 348 C328 328, 368 144, 440 226 C400 246, 390 296, 390 348 Z' fill='none' stroke='%23ffffff' stroke-width='24' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
