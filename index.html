@@ -289,6 +289,26 @@
     .btn-download.secondary { background: rgba(255, 255, 255, 0.06); color: var(--text); }
     .btn-download.secondary:hover { background: var(--surface-hover); }
 
+    .fallback-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .fallback-box.visible { display: flex; }
+
+    .fallback-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .btn-reset {
       width: 100%;
       background: transparent;
@@ -441,10 +461,18 @@
         </button>
       </div>
 
+      <div class="fallback-box" id="fallbackBox">
+        <div id="fallbackText">Enlace directo listo para iPhone si el video es muy pesado:</div>
+        <div class="fallback-actions">
+          <a id="fallbackOpenLink" class="btn-ghost" href="#" target="_blank" rel="noopener noreferrer">Abrir enlace directo</a>
+          <button class="btn-ghost" type="button" onclick="copyFallbackUrl()">Copiar enlace</button>
+        </div>
+      </div>
+
       <button class="btn-reset" type="button" onclick="clearAll()">Descargar otro video</button>
 
       <p class="ios-tip">
-        ¿En iPhone? Si el video se abre en el visor, usa <b>Compartir &gt; Guardar video</b> o <b>Guardar en Archivos</b>.
+        ¿En iPhone? Los clips ligeros intentan abrir la hoja de compartir/descarga; si es pesado, usa el enlace directo o un atajo.
       </p>
     </div>
   </main>
@@ -536,6 +564,29 @@
     const pasteBtn = document.getElementById('pasteBtn');
     const statusMsg = document.getElementById('statusMsg');
     const resultCard = document.getElementById('resultCard');
+    const fallbackBox = document.getElementById('fallbackBox');
+    const fallbackOpenLink = document.getElementById('fallbackOpenLink');
+    const fallbackText = document.getElementById('fallbackText');
+    let lastFallbackUrl = '';
+
+    function showFallback(url, reason) {
+      lastFallbackUrl = url;
+      fallbackOpenLink.href = url;
+      fallbackText.textContent = reason || 'Enlace directo listo para iPhone si el video es muy pesado:';
+      fallbackBox.classList.add('visible');
+    }
+
+    async function copyFallbackUrl() {
+      if (!lastFallbackUrl) return;
+      try {
+        await navigator.clipboard.writeText(lastFallbackUrl);
+        statusMsg.className = 'status success';
+        statusMsg.textContent = 'Enlace directo copiado.';
+      } catch (_) {
+        statusMsg.className = 'status';
+        statusMsg.textContent = 'Mantén presionado en "Abrir enlace directo" para copiarlo.';
+      }
+    }
 
     function syncInputButtons() {
       const hasText = urlInput.value.trim().length > 0;
@@ -567,6 +618,8 @@
     function clearAll() {
       urlInput.value = '';
       resultCard.classList.remove('visible');
+      fallbackBox.classList.remove('visible');
+      lastFallbackUrl = '';
       statusMsg.className = 'status';
       statusMsg.textContent = '';
       syncInputButtons();
@@ -578,11 +631,11 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    // Sin llamada HEAD a download.js para videos en iOS:
+    // Nuevo enfoque técnico solo para iOS (sin modificar Android ni PC):
     // - MP3 en iOS: sigue usando /.netlify/functions/download.
-    // - Videos (.mp4) en iOS: dispara el enlace directo de forma síncrona (sin await previo).
-    // - Android / PC: intacto.
-    function smartDownload(url, filename) {
+    // - Videos (.mp4) en iOS: intenta descargar como Blob (si cabe en memoria/límites) y abrir
+    //   hoja de compartir nativa (navigator.share); si pesa mucho o falla, muestra respaldo directo.
+    async function smartDownload(url, filename) {
       if (!url) return;
       const safeName = filename || 'tikdrop_video.mp4';
       const isAudio = safeName.toLowerCase().endsWith('.mp3');
@@ -602,15 +655,46 @@
           return;
         }
 
-        const a = document.createElement('a');
-        a.href = url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        statusMsg.className = 'status success';
-        statusMsg.textContent = 'Video abierto en el visor. Usa Compartir > Guardar video o Guardar en Archivos.';
+        showFallback(url, 'Si el video es pesado o no abre la hoja de compartir, usa el enlace directo:');
+        statusMsg.className = 'status';
+        statusMsg.textContent = 'Preparando archivo para iPhone...';
+
+        const maxBlobBytes = 25 * 1024 * 1024;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('fetch failed');
+          const contentLength = Number(res.headers.get('content-length') || 0);
+          if (contentLength && contentLength > maxBlobBytes) {
+            throw new Error('too large');
+          }
+          const blob = await res.blob();
+          if (blob.size > maxBlobBytes) {
+            throw new Error('blob too large');
+          }
+
+          const file = new File([blob], safeName, { type: 'video/mp4' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: safeName });
+            statusMsg.className = 'status success';
+            statusMsg.textContent = 'Listo: elige Guardar video o Guardar en Archivos.';
+            return;
+          }
+
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = safeName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+          statusMsg.className = 'status success';
+          statusMsg.textContent = 'Archivo listo. Si no aparece, usa "Abrir enlace directo".';
+          return;
+        } catch (_) {
+          statusMsg.className = 'status';
+          statusMsg.textContent = 'Video muy pesado o bloqueado en memoria. Usa "Abrir enlace directo" o "Copiar enlace".';
+        }
         return;
       }
 
@@ -631,6 +715,8 @@
     async function fetchVideo() {
       const url = urlInput.value.trim();
       resultCard.classList.remove('visible');
+      fallbackBox.classList.remove('visible');
+      lastFallbackUrl = '';
       statusMsg.className = 'status';
 
       if (!url || !url.includes('tiktok.com')) {
