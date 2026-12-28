@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TikDrop — by rxnel.cc</title>
+
+  <!-- Verificación de Monetag -->
+  <meta name="monetag" content="2d4ff6dab22135f7863d51f48f7e9dde">
+
+  <!-- Icono de pestaña (SVG integrado) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000000'/%3E%3Cpath d='M18 68 C28 32, 46 32, 54 68 C64 64, 72 28, 86 44 C78 48, 76 58, 76 68 Z' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <!-- Vista previa al compartir el enlace -->
+  <meta name="description" content="Descarga videos de TikTok sin marca de agua en máxima calidad. Gratis, rápido y listo para iPhone, Android y PC." />
+  <meta property="og:title" content="TikDrop — by rxnel.cc" />
+  <meta property="og:description" content="Descarga videos de TikTok sin marca de agua en HD, SD o solo audio (MP3). Compatible con iPhone, Android y PC." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- Configuración PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TikDrop" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(18, 18, 22, 0.85);
+      --surface-hover: rgba(30, 30, 36, 0.95);
+      --border: rgba(255, 255, 255, 0.14);
+      --border-focus: rgba(255, 255, 255, 0.45);
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --error: #ff453a;
+      --success: #30d158;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bg-watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(90vw, 720px);
+      height: auto;
+      opacity: 0.25;
+      pointer-events: none;
+      z-index: 0;
+      user-select: none;
+    }
+
+    header, main, footer { position: relative; z-index: 1; }
+
+    header {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+    .brand-sub { font-size: 0.72rem; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; }
+
+    .vip-badge {
+      display: none;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--success);
+      border: 1px solid rgba(48, 209, 88, 0.35);
+      background: rgba(48, 209, 88, 0.1);
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .vip-badge.visible { display: inline-flex; align-items: center; }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 56px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5.5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+      max-width: 460px;
+      margin-bottom: 32px;
+    }
+
+    .input-group {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 16px;
+      transition: border-color 0.2s;
+      align-items: center;
+    }
+
+    .input-group:focus-within { border-color: var(--border-focus); }
+
+    .input-wrap { flex: 1; display: flex; align-items: center; min-width: 0; gap: 4px; }
+
+    input[type="url"] {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 12px 10px 12px 12px;
+      font-family: inherit;
+      min-width: 0;
+    }
+
+    input[type="url"]::placeholder { color: #636366; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.15); }
+    .btn-ghost:active { transform: scale(0.96); }
+
+    .btn-clear { display: none; padding: 8px 10px; color: var(--muted); }
+    .btn-clear.visible { display: inline-flex; align-items: center; justify-content: center; }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button.btn-primary:hover { opacity: 0.9; }
+    button.btn-primary:active { transform: scale(0.98); }
+    button.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .status { margin-top: 16px; font-size: 0.88rem; color: var(--muted); min-height: 20px; }
+    .status.error { color: var(--error); }
+    .status.success { color: var(--success); }
+
+    .result-card {
+      width: 100%;
+      margin-top: 24px;
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      text-align: left;
+    }
+
+    .result-card.visible { display: flex; }
+
+    .video-meta { display: flex; gap: 14px; align-items: center; }
+
+    .thumb {
+      width: 72px;
+      height: 96px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #1c1c1e;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .meta-text { flex: 1; min-width: 0; }
+    .meta-author { font-size: 0.82rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
+    .meta-title {
+      font-size: 0.9rem;
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .quality-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: -8px;
+    }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn-download {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, opacity 0.2s;
+      font-family: inherit;
+    }
+
+    .btn-download span.sub { font-size: 0.72rem; font-weight: 500; opacity: 0.75; }
+    .btn-download:active { transform: scale(0.98); }
+
+    .btn-download.hd {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      grid-column: 1 / -1;
+    }
+
+    .btn-download.secondary { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+    .btn-download.secondary:hover { background: var(--surface-hover); }
+
+    .btn-reset {
+      width: 100%;
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .btn-reset:hover { color: var(--text); border-color: var(--border-focus); }
+
+    .ios-tip {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      padding: 24px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #636366;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    footer a { color: #ffffff; text-decoration: none; font-weight: 600; }
+
+    .code-trigger {
+      background: transparent;
+      border: none;
+      color: #52525b;
+      font-size: 0.74rem;
+      cursor: pointer;
+      font-family: inherit;
+      text-decoration: underline;
+      transition: color 0.2s;
+    }
+    .code-trigger:hover { color: #a1a1aa; }
+
+    .code-box {
+      display: none;
+      gap: 6px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 12px;
+      max-width: 280px;
+      width: 100%;
+    }
+    .code-box.visible { display: flex; }
+
+    .code-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      font-family: inherit;
+      min-width: 0;
+    }
+
+    .code-feedback {
+      font-size: 0.74rem;
+      min-height: 16px;
+    }
+
+    @media (max-width: 520px) {
+      .input-group { flex-direction: column; align-items: stretch; }
+      button.btn-primary { width: 100%; }
+      .actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="bg-watermark" viewBox="0 0 800 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M90 220 C145 75, 275 75, 345 220 C425 205, 495 55, 650 115 C595 135, 575 180, 575 220 Z" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>
+
+  <header>
+    <a href="#" class="brand">
+      <span class="brand-title">TikDrop</span>
+      <span class="brand-sub">by rxnel.cc</span>
+    </a>
+    <span class="vip-badge" id="vipBadge">SIN ANUNCIOS</span>
+  </header>
+
+  <main>
+    <h1>Videos de TikTok en máxima calidad.</h1>
+    <p class="subtitle">
+      Pega el enlace y elige la calidad que prefieras: limpio, sin marca de agua y listo para iPhone, Android y PC.
+    </p>
+
+    <div class="input-group">
+      <div class="input-wrap">
+        <input
+          type="url"
+          id="urlInput"
+          placeholder="https://www.tiktok.com/@usuario/video/..."
+          autocomplete="off"
+        />
+        <button class="btn-ghost" id="pasteBtn" type="button" onclick="pasteLink()">Pegar</button>
+        <button class="btn-ghost btn-clear" id="clearBtn" type="button" onclick="clearAll()" title="Limpiar">✕</button>
+      </div>
+      <button class="btn-primary" id="fetchBtn" onclick="fetchVideo()">Obtener video</button>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+
+    <div class="result-card" id="resultCard">
+      <div class="video-meta">
+        <img id="thumbImg" class="thumb" src="" alt="Vista previa" />
+        <div class="meta-text">
+          <div class="meta-author" id="authorText"></div>
+          <div class="meta-title" id="titleText"></div>
+        </div>
+      </div>
+
+      <div class="quality-label">Selecciona la calidad</div>
+
+      <div class="actions">
+        <button id="btnHd" class="btn-download hd" type="button">
+          Máxima Calidad / HD (4K / 1080p)
+          <span class="sub">Sin marca de agua · Original</span>
+        </button>
+        <button id="btnSd" class="btn-download secondary" type="button">
+          Calidad Estándar
+          <span class="sub">Sin marca · Más ligero</span>
+        </button>
+        <button id="btnAudio" class="btn-download secondary" type="button">
+          Solo Audio (MP3)
+          <span class="sub">Música o sonido original</span>
+        </button>
+        <button id="btnWm" class="btn-download secondary" type="button" style="grid-column: 1 / -1;">
+          Original con marca de agua
+          <span class="sub">Versión de TikTok</span>
+        </button>
+      </div>
+
+      <button class="btn-reset" type="button" onclick="clearAll()">Descargar otro video</button>
+
+      <p class="ios-tip">
+        ¿En iPhone? Al descargar, el archivo se guardará directamente en <b>Archivos &gt; Descargas</b>.
+      </p>
+    </div>
+  </main>
+
+  <footer>
+    <div>
+      Creado por <a href="https://www.instagram.com/ronel_mora" target="_blank">Ronel Mora</a> ·
+      <a href="https://www.instagram.com/rxnel.cc" target="_blank">@rxnel.cc</a>
+    </div>
+    <button class="code-trigger" id="codeTrigger" type="button" onclick="toggleCodeBox()">Tengo un código</button>
+    <div class="code-box" id="codeBox">
+      <input type="text" id="vipCodeInput" placeholder="Ingresa el código" autocomplete="off" />
+      <button class="btn-ghost" type="button" onclick="applyVipCode()">Activar</button>
+    </div>
+    <div class="code-feedback" id="codeFeedback"></div>
+  </footer>
+
+  <script>
+    // ====== CONFIGURACIÓN ======
+    // 1. Tu enlace de anuncio Direct Link / Smartlink de Monetag
+    const AD_DIRECT_LINK = 'https://uplcm.com/4/12585550';
+
+    // 2. Tu código secreto para quitar anuncios en tus dispositivos
+    const VIP_SECRET_CODE = 'rxnel2027';
+    // ===========================
+
+    const VIP_STORAGE_KEY = 'tikdrop_vip_unlocked';
+    const vipBadge = document.getElementById('vipBadge');
+    const codeTrigger = document.getElementById('codeTrigger');
+    const codeBox = document.getElementById('codeBox');
+    const vipCodeInput = document.getElementById('vipCodeInput');
+    const codeFeedback = document.getElementById('codeFeedback');
+
+    function isVip() {
+      return localStorage.getItem(VIP_STORAGE_KEY) === 'true';
+    }
+
+    function updateVipUI() {
+      const unlocked = isVip();
+      vipBadge.classList.toggle('visible', unlocked);
+      if (unlocked) {
+        codeTrigger.textContent = 'Modo sin anuncios activo';
+        codeBox.classList.remove('visible');
+      } else {
+        codeTrigger.textContent = 'Tengo un código';
+      }
+    }
+
+    function toggleCodeBox() {
+      if (isVip()) {
+        const disable = confirm('El modo sin anuncios está activo en este dispositivo. ¿Quieres desactivarlo para volver a ver anuncios?');
+        if (disable) {
+          localStorage.removeItem(VIP_STORAGE_KEY);
+          updateVipUI();
+        }
+        return;
+      }
+      codeBox.classList.toggle('visible');
+      codeFeedback.textContent = '';
+      if (codeBox.classList.contains('visible')) {
+        vipCodeInput.focus();
+      }
+    }
+
+    function applyVipCode() {
+      const entered = vipCodeInput.value.trim().toUpperCase();
+      if (entered === VIP_SECRET_CODE.toUpperCase()) {
+        localStorage.setItem(VIP_STORAGE_KEY, 'true');
+        vipCodeInput.value = '';
+        codeFeedback.style.color = '#30d158';
+        codeFeedback.textContent = 'Listo: este dispositivo ya no verá anuncios.';
+        updateVipUI();
+      } else {
+        codeFeedback.style.color = '#ff453a';
+        codeFeedback.textContent = 'Código incorrecto.';
+      }
+    }
+
+    vipCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') applyVipCode();
+    });
+
+    updateVipUI();
+
+    // ====== LÓGICA DE DESCARGA ======
+    const urlInput = document.getElementById('urlInput');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    const resultCard = document.getElementById('resultCard');
+
+    function syncInputButtons() {
+      const hasText = urlInput.value.trim().length > 0;
+      clearBtn.classList.toggle('visible', hasText);
+      pasteBtn.style.display = hasText ? 'none' : 'inline-flex';
+    }
+
+    urlInput.addEventListener('input', syncInputButtons);
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') fetchVideo();
+    });
+
+    async function pasteLink() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          urlInput.value = text.trim();
+          syncInputButtons();
+          statusMsg.textContent = '';
+          urlInput.focus();
+        }
+      } catch (err) {
+        statusMsg.className = 'status';
+        statusMsg.textContent = 'Mantén presionado en el recuadro y toca Pegar.';
+        urlInput.focus();
+      }
+    }
+
+    function clearAll() {
+      urlInput.value = '';
+      resultCard.classList.remove('visible');
+      statusMsg.className = 'status';
+      statusMsg.textContent = '';
+      syncInputButtons();
+      urlInput.focus();
+    }
+
+    // Descarga forzada mediante Netlify Function (obliga a iOS y Android a guardar el archivo)
+    function smartDownload(url, filename, buttonEl) {
+      if (!url) return;
+      const safeName = filename || 'tikdrop_video.mp4';
+      const proxyUrl = `/.netlify/functions/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
+
+      statusMsg.className = 'status success';
+      statusMsg.textContent = 'Iniciando descarga directa...';
+
+      window.location.href = proxyUrl;
+    }
+
+    async function fetchVideo() {
+      const url = urlInput.value.trim();
+      resultCard.classList.remove('visible');
+      statusMsg.className = 'status';
+
+      if (!url || !url.includes('tiktok.com')) {
+        statusMsg.textContent = 'Pega un enlace válido de TikTok.';
+        statusMsg.classList.add('error');
+        return;
+      }
+
+      fetchBtn.disabled = true;
+      statusMsg.textContent = 'Buscando todas las calidades disponibles...';
+
+      try {
+        const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`;
+        const response = await fetch(apiUrl);
+        const json = await response.json();
+
+        if (json.code !== 0 || !json.data) {
+          throw new Error(json.msg || 'No se pudo obtener el video. Verifica que sea público.');
+        }
+
+        const data = json.data;
+        const videoId = data.id || Date.now();
+        const hdUrl = data.hdplay || data.play;
+        const sdUrl = data.play || data.hdplay;
+        const wmUrl = data.wmplay;
+        const audioUrl = data.music;
+
+        document.getElementById('thumbImg').src = data.cover || '';
+        document.getElementById('authorText').textContent = data.author?.unique_id
+          ? `@${data.author.unique_id}`
+          : 'TikTok';
+        document.getElementById('titleText').textContent = data.title || 'Sin descripción';
+
+        const btnHd = document.getElementById('btnHd');
+        const btnSd = document.getElementById('btnSd');
+        const btnAudio = document.getElementById('btnAudio');
+        const btnWm = document.getElementById('btnWm');
+
+        // Restaura el texto original del botón HD en cada nueva búsqueda
+        btnHd.disabled = false;
+        btnHd.innerHTML = 'Máxima Calidad / HD (4K / 1080p)<span class="sub">Sin marca de agua · Original</span>';
+
+        // Botón HD: sin anuncios si tiene código VIP; con anuncio + desbloqueo por toque directo
+        btnHd.onclick = () => {
+          const hasValidAd = AD_DIRECT_LINK && AD_DIRECT_LINK.startsWith('http');
+          if (isVip() || !hasValidAd) {
+            smartDownload(hdUrl, `tikdrop_hd_${videoId}.mp4`, btnHd);
+            return;
+          }
+
+          window.open(AD_DIRECT_LINK, '_blank', 'noopener,noreferrer');
+
+          let seconds = 5;
+          btnHd.disabled = true;
+          statusMsg.className = 'status';
+          statusMsg.textContent = `Espera ${seconds}s para desbloquear la descarga HD...`;
+
+          const timer = setInterval(() => {
+            seconds--;
+            if (seconds > 0) {
+              statusMsg.textContent = `Espera ${seconds}s para desbloquear la descarga HD...`;
+            } else {
+              clearInterval(timer);
+              btnHd.disabled = false;
+              btnHd.innerHTML = 'Toca aquí para guardar tu video HD<span class="sub">Descarga desbloqueada</span>';
+              statusMsg.className = 'status success';
+              statusMsg.textContent = '¡Listo! Toca el botón de arriba para guardar.';
+              btnHd.onclick = () => smartDownload(hdUrl, `tikdrop_hd_${videoId}.mp4`, btnHd);
+            }
+          }, 1000);
+        };
+
+        btnSd.onclick = () => smartDownload(sdUrl, `tikdrop_sd_${videoId}.mp4`, btnSd);
+
+        if (audioUrl) {
+          btnAudio.style.display = 'flex';
+          btnAudio.onclick = () => smartDownload(audioUrl, `tikdrop_audio_${videoId}.mp3`, btnAudio);
+        } else {
+          btnAudio.style.display = 'none';
+        }
+
+        if (wmUrl) {
+          btnWm.style.display = 'flex';
+          btnWm.onclick = () => smartDownload(wmUrl, `tikdrop_wm_${videoId}.mp4`, btnWm);
+        } else {
+          btnWm.style.display = 'none';
+        }
+
+        resultCard.classList.add('visible');
+        statusMsg.textContent = '';
+      } catch (err) {
+        statusMsg.textContent = err.message || 'Ocurrió un error al procesar el enlace.';
+        statusMsg.classList.add('error');
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    }
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
