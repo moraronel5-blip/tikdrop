@@ -22,7 +22,6 @@ export async function handler(event) {
       };
     }
 
-    const contentType = response.headers.get('content-type') || 'video/mp4';
     const arrayBuffer = await response.arrayBuffer();
     const base64 = Buffer.from(arrayBuffer).toString('base64');
     const safeName = (filename || 'tikdrop_video.mp4').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -31,8 +30,8 @@ export async function handler(event) {
       statusCode: 200,
       isBase64Encoded: true,
       headers: {
-        'Content-Type': contentType,
-        // Esta cabecera obliga a iPhone y Android a DESCARGAR el archivo, no reproducirlo
+        // application/octet-stream obliga a Android y PC a descargar en lugar de reproducir
+        'Content-Type': 'application/octet-stream',
         'Content-Disposition': `attachment; filename="${safeName}"`,
         'Cache-Control': 'no-store'
       },
