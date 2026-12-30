@@ -5,14 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TikDrop — by rxnel.cc</title>
 
-  <!-- Verificación de Monetag -->
-  <meta name="monetag" content="2d4ff6dab22135f7863d51f48f7e9dde">
-
   <!-- Icono de pestaña (SVG integrado) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000000'/%3E%3Cpath d='M18 68 C28 32, 46 32, 54 68 C64 64, 72 28, 86 44 C78 48, 76 58, 76 68 Z' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
 
   <!-- Vista previa al compartir el enlace -->
-  <meta name="description" content="Descarga videos de TikTok sin marca de agua en máxima calidad. Gratis, rápido y listo para iPhone, Android y PC." />
+  <meta name="description" content="Descarga videos de TikTok sin marca de agua en máxima calidad. Sin anuncios, totalmente gratis y listo para iPhone, Android y PC." />
   <meta property="og:title" content="TikDrop — by rxnel.cc" />
   <meta property="og:description" content="Descarga videos de TikTok sin marca de agua en HD, SD o solo audio (MP3). Compatible con iPhone, Android y PC." />
   <meta property="og:type" content="website" />
@@ -92,18 +89,21 @@
     .brand-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
     .brand-sub { font-size: 0.72rem; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; }
 
-    .vip-badge {
-      display: none;
-      font-size: 0.7rem;
+    .free-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
       font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
       color: var(--success);
-      border: 1px solid rgba(48, 209, 88, 0.35);
       background: rgba(48, 209, 88, 0.1);
-      padding: 4px 10px;
+      border: 1px solid rgba(48, 209, 88, 0.3);
+      padding: 5px 12px;
       border-radius: 999px;
-      letter-spacing: 0.04em;
+      margin-bottom: 16px;
     }
-    .vip-badge.visible { display: inline-flex; align-items: center; }
 
     main {
       flex: 1;
@@ -347,48 +347,6 @@
 
     footer a { color: #ffffff; text-decoration: none; font-weight: 600; }
 
-    .code-trigger {
-      background: transparent;
-      border: none;
-      color: #52525b;
-      font-size: 0.74rem;
-      cursor: pointer;
-      font-family: inherit;
-      text-decoration: underline;
-      transition: color 0.2s;
-    }
-    .code-trigger:hover { color: #a1a1aa; }
-
-    .code-box {
-      display: none;
-      gap: 6px;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 5px;
-      border-radius: 12px;
-      max-width: 280px;
-      width: 100%;
-    }
-    .code-box.visible { display: flex; }
-
-    .code-box input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: var(--text);
-      font-size: 0.8rem;
-      padding: 6px 10px;
-      font-family: inherit;
-      min-width: 0;
-    }
-
-    .code-feedback {
-      font-size: 0.74rem;
-      min-height: 16px;
-    }
-
     @media (max-width: 520px) {
       .input-group { flex-direction: column; align-items: stretch; }
       button.btn-primary { width: 100%; }
@@ -406,10 +364,10 @@
       <span class="brand-title">TikDrop</span>
       <span class="brand-sub">by rxnel.cc</span>
     </a>
-    <span class="vip-badge" id="vipBadge">SIN ANUNCIOS</span>
   </header>
 
   <main>
+    <span class="free-badge">Sin anuncios · Totalmente gratis</span>
     <h1>Videos de TikTok en máxima calidad.</h1>
     <p class="subtitle">
       Pega el enlace y elige la calidad que prefieras: limpio, sin marca de agua y listo para iPhone, Android y PC.
@@ -482,81 +440,9 @@
       Creado por <a href="https://www.instagram.com/ronel_mora" target="_blank">Ronel Mora</a> ·
       <a href="https://www.instagram.com/rxnel.cc" target="_blank">@rxnel.cc</a>
     </div>
-    <button class="code-trigger" id="codeTrigger" type="button" onclick="toggleCodeBox()">Tengo un código</button>
-    <div class="code-box" id="codeBox">
-      <input type="text" id="vipCodeInput" placeholder="Ingresa el código" autocomplete="off" />
-      <button class="btn-ghost" type="button" onclick="applyVipCode()">Activar</button>
-    </div>
-    <div class="code-feedback" id="codeFeedback"></div>
   </footer>
 
   <script>
-    // ====== CONFIGURACIÓN ======
-    // 1. Tu enlace de anuncio Direct Link / Smartlink de Monetag
-    const AD_DIRECT_LINK = 'https://uplcm.com/4/12585550';
-
-    // 2. Tu código secreto para quitar anuncios en tus dispositivos
-    const VIP_SECRET_CODE = 'rxnel2027';
-    // ===========================
-
-    const VIP_STORAGE_KEY = 'tikdrop_vip_unlocked';
-    const vipBadge = document.getElementById('vipBadge');
-    const codeTrigger = document.getElementById('codeTrigger');
-    const codeBox = document.getElementById('codeBox');
-    const vipCodeInput = document.getElementById('vipCodeInput');
-    const codeFeedback = document.getElementById('codeFeedback');
-
-    function isVip() {
-      return localStorage.getItem(VIP_STORAGE_KEY) === 'true';
-    }
-
-    function updateVipUI() {
-      const unlocked = isVip();
-      vipBadge.classList.toggle('visible', unlocked);
-      if (unlocked) {
-        codeTrigger.textContent = 'Modo sin anuncios activo';
-        codeBox.classList.remove('visible');
-      } else {
-        codeTrigger.textContent = 'Tengo un código';
-      }
-    }
-
-    function toggleCodeBox() {
-      if (isVip()) {
-        const disable = confirm('El modo sin anuncios está activo en este dispositivo. ¿Quieres desactivarlo para volver a ver anuncios?');
-        if (disable) {
-          localStorage.removeItem(VIP_STORAGE_KEY);
-          updateVipUI();
-        }
-        return;
-      }
-      codeBox.classList.toggle('visible');
-      codeFeedback.textContent = '';
-      if (codeBox.classList.contains('visible')) {
-        vipCodeInput.focus();
-      }
-    }
-
-    function applyVipCode() {
-      const entered = vipCodeInput.value.trim().toUpperCase();
-      if (entered === VIP_SECRET_CODE.toUpperCase()) {
-        localStorage.setItem(VIP_STORAGE_KEY, 'true');
-        vipCodeInput.value = '';
-        codeFeedback.style.color = '#30d158';
-        codeFeedback.textContent = 'Listo: este dispositivo ya no verá anuncios.';
-        updateVipUI();
-      } else {
-        codeFeedback.style.color = '#ff453a';
-        codeFeedback.textContent = 'Código incorrecto.';
-      }
-    }
-
-    vipCodeInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') applyVipCode();
-    });
-
-    updateVipUI();
-
     // ====== LÓGICA DE DESCARGA ======
     const urlInput = document.getElementById('urlInput');
     const fetchBtn = document.getElementById('fetchBtn');
@@ -755,71 +641,12 @@
         const btnAudio = document.getElementById('btnAudio');
         const btnWm = document.getElementById('btnWm');
 
-        // Restaura el texto original del botón HD en cada nueva búsqueda
         btnHd.disabled = false;
         btnHd.innerHTML = 'Máxima Calidad / HD (4K / 1080p)<span class="sub">Sin marca de agua · Original</span>';
-
-        // Botón HD: sin anuncios si tiene código VIP; con anuncio + desbloqueo por toque directo
-        btnHd.onclick = () => {
-          const hasValidAd = AD_DIRECT_LINK && AD_DIRECT_LINK.startsWith('http');
-          if (isVip() || !hasValidAd) {
-            smartDownload(hdUrl, `tikdrop_hd_${videoId}.mp4`);
-            return;
-          }
-
-          window.open(AD_DIRECT_LINK, '_blank', 'noopener,noreferrer');
-
-          let seconds = 5;
-          btnHd.disabled = true;
-          statusMsg.className = 'status';
-          statusMsg.textContent = `Espera ${seconds}s para desbloquear la descarga HD...`;
-
-          const timer = setInterval(() => {
-            seconds--;
-            if (seconds > 0) {
-              statusMsg.textContent = `Espera ${seconds}s para desbloquear la descarga HD...`;
-            } else {
-              clearInterval(timer);
-              btnHd.disabled = false;
-              btnHd.innerHTML = 'Toca aquí para guardar tu video HD<span class="sub">Descarga desbloqueada</span>';
-              statusMsg.className = 'status success';
-              statusMsg.textContent = '¡Listo! Toca el botón de arriba para guardar.';
-              btnHd.onclick = () => smartDownload(hdUrl, `tikdrop_hd_${videoId}.mp4`);
-            }
-          }, 1000);
-        };
+        btnHd.onclick = () => smartDownload(hdUrl, `tikdrop_hd_${videoId}.mp4`);
 
         btnSd.onclick = () => smartDownload(sdUrl, `tikdrop_sd_${videoId}.mp4`);
 
         if (audioUrl) {
           btnAudio.style.display = 'flex';
-          btnAudio.onclick = () => smartDownload(audioUrl, `tikdrop_audio_${videoId}.mp3`);
-        } else {
-          btnAudio.style.display = 'none';
-        }
-
-        if (wmUrl) {
-          btnWm.style.display = 'flex';
-          btnWm.onclick = () => smartDownload(wmUrl, `tikdrop_wm_${videoId}.mp4`);
-        } else {
-          btnWm.style.display = 'none';
-        }
-
-        resultCard.classList.add('visible');
-        statusMsg.textContent = '';
-      } catch (err) {
-        statusMsg.textContent = err.message || 'Ocurrió un error al procesar el enlace.';
-        statusMsg.classList.add('error');
-      } finally {
-        fetchBtn.disabled = false;
-      }
-    }
-  </script>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
-    }
-  </script>
-</body>
-</html>
+          btnAudio
