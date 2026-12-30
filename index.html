@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000000'/%3E%3Cpath d='M18 68 C28 32, 46 32, 54 68 C64 64, 72 28, 86 44 C78 48, 76 58, 76 68 Z' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
 
   <!-- Vista previa al compartir el enlace -->
-  <meta name="description" content="Descarga videos de TikTok sin marca de agua en máxima calidad. Sin anuncios, totalmente gratis y listo para iPhone, Android y PC." />
+  <meta name="description" content="Descarga videos de TikTok sin marca de agua en máxima calidad. Gratis, rápido y listo para iPhone, Android y PC." />
   <meta property="og:title" content="TikDrop — by rxnel.cc" />
   <meta property="og:description" content="Descarga videos de TikTok sin marca de agua en HD, SD o solo audio (MP3). Compatible con iPhone, Android y PC." />
   <meta property="og:type" content="website" />
@@ -88,22 +88,6 @@
 
     .brand-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
     .brand-sub { font-size: 0.72rem; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; }
-
-    .free-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--success);
-      background: rgba(48, 209, 88, 0.1);
-      border: 1px solid rgba(48, 209, 88, 0.3);
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 16px;
-    }
 
     main {
       flex: 1;
@@ -367,7 +351,6 @@
   </header>
 
   <main>
-    <span class="free-badge">Sin anuncios · Totalmente gratis</span>
     <h1>Videos de TikTok en máxima calidad.</h1>
     <p class="subtitle">
       Pega el enlace y elige la calidad que prefieras: limpio, sin marca de agua y listo para iPhone, Android y PC.
@@ -649,4 +632,33 @@
 
         if (audioUrl) {
           btnAudio.style.display = 'flex';
-          btnAudio
+          btnAudio.onclick = () => smartDownload(audioUrl, `tikdrop_audio_${videoId}.mp3`);
+        } else {
+          btnAudio.style.display = 'none';
+        }
+
+        if (wmUrl) {
+          btnWm.style.display = 'flex';
+          btnWm.onclick = () => smartDownload(wmUrl, `tikdrop_wm_${videoId}.mp4`);
+        } else {
+          btnWm.style.display = 'none';
+        }
+
+        resultCard.classList.add('visible');
+        statusMsg.textContent = '';
+      } catch (err) {
+        statusMsg.textContent = err.message || 'Ocurrió un error al procesar el enlace.';
+        statusMsg.classList.add('error');
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    }
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
